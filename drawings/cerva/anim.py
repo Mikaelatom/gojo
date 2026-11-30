@@ -40,13 +40,16 @@ def frame(src,dy,near,far,lean=0,swing=0):
     colours={'near':(src[49][28],src[49][30],src[53][30]),'far':(src[49][21],src[49][22],src[53][21])}
     g=[['.']*W for _ in range(H)]
     hy=HIP_Y+dy
-    def legpart(which,pose,sep,bell):
+    def ankle(which,pose):
         dx,lift=pose
-        base,shade,shoec=colours[which]
-        ax,ay=HIPS[which]+dx,GROUND_ANKLE-lift
+        return HIPS[which]+dx,GROUND_ANKLE-lift
+    def legonly(which,pose,sep):
+        base,shade,_=colours[which]; ax,ay=ankle(which,pose)
         leg(g,HIPS[which]+1,hy,ax+1,ay,base,shade,sep)
-        shoe(g,ax,ay,shoec,'M',bell,sep)
-    legpart('far',far,False,True)
+    def shoeonly(which,pose,sep):
+        _,_,shoec=colours[which]; ax,ay=ankle(which,pose)
+        shoe(g,ax,ay,shoec,'M',True,sep)
+    legonly('far',far,False)
     # body: everything above the legs (+ the hand's claws), dropped by dy, head leaning by `lean`
     for y in range(0,48):
         for x in range(W):
@@ -65,7 +68,9 @@ def frame(src,dy,near,far,lean=0,swing=0):
         for x,y,c in arm:
             sh=swing if y>=44 else swing//2
             g[y+dy][x+sh]=c
-    legpart('near',near,True,True)
+    legonly('near',near,True)
+    shoeonly('far',far,True)     # back shoe drawn over the front leg so its curled toe always shows
+    shoeonly('near',near,True)
     return g
 
 def outline(g):
