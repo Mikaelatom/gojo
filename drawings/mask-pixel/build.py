@@ -23,7 +23,7 @@ def base():
     poly([(27,16),(28,16),(28,18.6),(26,18.6)],'D')
     for y in (29,30):
         for x in range(12,45): g[y][x]='M' if x%4==0 else 'L'                                    # band
-    poly([(8,21),(29,21),(28,27),(26,31),(22,33),(15,33),(11,30),(8,25)],'W')                    # face
+    poly([(8,21),(29,21),(28,27),(26,31),(22,33),(15,33.5),(11.5,32),(9,29),(8,25)],'W')                    # face
     poly([(8,21),(17,21),(17,26),(8,26)],pattern=cross)                                         # hatched quadrant
     poly([(18,27),(28,27),(26,31),(22,33),(18,33)],'M')                                         # shaded panel
     for y in range(40,H):
@@ -45,14 +45,24 @@ def eye(g,blink=False):
     else:
         for x,y in [(35,34),(36,34),(34,35),(37,35),(34,36),(37,36),(35,37),(36,37)]: g[y][x]='K'   # iris ring
         g[35][35]='D'; g[35][36]='D'; g[36][35]='D'; g[36][36]='K'                                    # pupil
-def mouth(g,a):
-    cy=44
-    for x in range(18,26):
-        t=(x-21.5)/4.0; h=round(a*(1-t*t))
-        if h==0: g[cy][x]='K'; continue
-        for y in range(cy-h,cy+h+1): g[y][x]='R'
-        g[cy-h-1][x]='K'; g[cy+h+1][x]='K'
-        if h>=2: g[cy-h][x]='D'          # inner shadow under top lip
+def mouth(g,o):
+    # wedge-shaped grin like the sketch: flat top, pointed on the left, deepest at the divider.
+    # o = how far the jaw drops (0 = closed grin, teeth together)
+    top=42
+    bottom={18:45,19:45,20:46,21:46,22:47,23:47,24:47,25:47}   # closed grin's lower edge
+    g[top+1][17]='K'
+    for x,bot in bottom.items():
+        inner=bot-top-1                       # rows of teeth when closed
+        g[top][x]='K'
+        y=top+1
+        g[y][x]='W'; y+=1                     # upper teeth
+        if o==0:
+            if inner>=2: g[y][x]='L'; y+=1    # line where the teeth meet
+        else:
+            for _ in range(o): g[y][x]='R'; y+=1
+        for _ in range(inner-2):              # lower teeth
+            g[y][x]='W'; y+=1
+        g[y][x]='K'
 def outline(g):
     out=[r[:] for r in g]
     for y in range(H):
