@@ -49,23 +49,26 @@ for x in range(15,40,5): px(x,18,'W'); px(x,19,'L')
 
 # --- face
 poly([(13,20),(39,20),(39,26),(36,31),(30,34),(21,34),(16,31),(13,26)],'W')
-region(13,20,25,25,lambda x,y,c:('M' if (x+y)%3==0 or (x-y)%3==0 else 'L') if c=='W' else c)   # top-left cross-hatch
-region(14,26,25,26,lambda x,y,c:'L' if c=='W' else c)                                           # soft edge under it
-region(28,28,39,34,lambda x,y,c:('D' if (x*7+y*3)%6==0 else 'M') if c=='W' else c)             # shaded lower-right
-for y in range(28,34): 
-    if g[y][28]!='.': g[y][28]='L'
-# eye: dome lid, red iris, highlight
-for x,y in [(27,25),(28,24),(29,23),(30,22),(31,21),(32,21),(33,21),(34,22),(35,23),(36,24),(37,25)]: px(x,y,'K')
-for x in range(27,38): px(x,25,'K')
-for x,y,c in [(32,22,'E'),(31,23,'E'),(32,23,'E'),(33,23,'e'),(31,24,'e'),(32,24,'e'),(33,24,'K'),(30,24,'L'),(34,24,'L')]: px(x,y,c)
-# grin: lower-left crescent with teeth
-for x in range(16,26): px(x,27,'K')
-px(16,28,'K'); px(25,28,'K')
-for x in range(17,25): px(x,28,'L' if x%2 else 'W')
-px(17,29,'K'); px(24,29,'K')
-for x in range(18,24): px(x,29,'W' if x%2 else 'L')
-for x in range(18,24): px(x,30,'K')
-
+# four panels like the sketch: hatched top-left, eye top-right, grin bottom-left, shaded bottom-right
+region(13,20,25,25,lambda x,y,c:('M' if (x+y)%3==0 or (x-y)%3==0 else 'L') if c=='W' else c)
+region(27,27,39,34,lambda x,y,c:('D' if (x*7+y*3)%6==0 else 'M') if c=='W' else c)
+region(27,27,27,34,lambda x,y,c:'L' if c in 'MD' else c)                   # lit edge of the shaded panel
+for x in range(13,40):
+    if g[26][x]!='.': g[26][x]='K'                                         # horizontal divider
+for y in range(20,35):
+    if g[y][26]!='.': g[y][26]='K'                                         # vertical divider
+# eye: dome sitting on the divider, red iris
+for x,y in [(27,25),(28,24),(29,23),(30,22),(31,21),(32,21),(33,21),(34,21),(35,22),(36,23),(37,24),(38,25)]: px(x,y,'K')
+for x,y,c in [(32,23,'E'),(33,23,'E'),(31,24,'E'),(32,24,'K'),(33,24,'K'),(34,24,'e'),(32,25,'e'),(33,25,'e'),(31,25,'L'),(34,25,'L')]: px(x,y,c)
+# grin: wedge in the bottom-left panel, pointed on the left, cut off by the divider
+top=28
+bottom={18:30,19:30,20:31,21:31,22:31,23:32,24:32,25:32}
+px(17,top+1,'K')
+for x,bot in bottom.items():
+    px(x,top,'K')
+    for y in range(top+1,bot): px(x,y,'W')
+    if bot-top>=3: px(x,top+2,'L')                                         # where the teeth meet
+    px(x,bot,'K')
 # --- neck ruff: scalloped collar
 for x in range(15,36):
     px(x,34,'L' if x%3==0 else 'W')
