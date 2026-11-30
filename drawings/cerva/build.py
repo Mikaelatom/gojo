@@ -28,13 +28,20 @@ for x in range(9,29): px(x,10,'M' if x%3==0 else 'L'); px(x,11,'L')
 # face (simplified): white mask, shaded lower-right, one red eye, wide grin
 poly([(10,12),(27,12),(27,16),(25,19),(20,20),(14,20),(11,18)],'W')
 poly([(21,16),(27,16),(25,19),(20,20),(21,20)],'M')
-for x in range(20,26): px(x,14,'K')
+# shaded top-right around the eye (hatched like the sketch)
+for y in range(12,15):
+    for x in range(19,28):
+        if g[y][x]=='W': g[y][x]='M' if (x+y)%2==0 else 'L'
+for x in range(20,26): px(x,14,'K')                                   # eye: dome
 for x,y in [(20,13),(21,12),(22,12),(23,12),(24,12),(25,13)]: px(x,y,'K')
-px(22,13,'E'); px(23,13,'e')
-for x in range(12,22): px(x,15,'K')
-for x in range(13,21): px(x,16,'W'); px(x,17,'L' if x%2 else 'W')
-px(12,16,'K')
-for x,y in [(13,18),(14,18),(15,18),(16,18),(17,18),(18,18),(19,18),(20,17),(21,16)]: px(x,y,'K')
+px(21,13,'W'); px(22,13,'E'); px(23,13,'e'); px(24,13,'W')
+# small grin, lower-left: crescent with teeth
+for x in range(12,19): px(x,15,'K')
+px(12,16,'K'); px(18,16,'K')
+for x in range(13,18): px(x,16,'W' if x%2 else 'L')
+px(13,17,'K'); px(17,17,'K')
+for x in range(14,17): px(x,17,'W')
+for x in range(14,17): px(x,18,'K')
 # neck ruff (zigzag)
 for x in range(12,25):
     px(x,20,'W' if x%2 else 'L'); px(x,21,'L' if x%2 else 'W')
