@@ -5,7 +5,7 @@ import os, subprocess
 from PIL import Image, ImageDraw
 import build
 W,PAL=build.W,build.PAL; H=build.H+build.LEG_EXTRA   # 50x64, long legs
-HIPS={'far':21,'near':28}; HIP_Y=47; GROUND_ANKLE=59
+HIPS={'far':23,'near':26}; HIP_Y=47; GROUND_ANKLE=59   # side view: hips nearly overlap
 DARKER={'W':'L','L':'M','M':'D','D':'R','R':'R'}   # back leg is shaded darker so it sits behind
 
 def cells_line(pts,w):
@@ -26,7 +26,7 @@ def paint(g,cells,colour,sep=True,top=0,ignore=frozenset()):
 
 def leg(g,hx,hy,ax,ay,base,shade,sep,bend=1):
     # thigh + shin with the knee pushed `bend` px forward (the facing direction)
-    kx=(hx+ax)//2+bend if bend<99 else max(hx,ax)+3
+    kx=(hx+ax)//2+bend
     pts=[(hx,hy),(kx,(hy+ay)//2),(ax,ay)]
     c=cells_line(pts,3)
     paint(g,c,lambda x,y: shade if x>=max(cx for cx,cy in c if cy==y) else base,sep,top=hy)
@@ -49,7 +49,7 @@ def shoe(g,ax,ay,base,shade,bell,sep,tilt=0,ignore=frozenset()):
 
 def frame(src,dy,near,far,lean=0,swing=0):
     """src: side grid facing right. dy: body drop. near/far: (ankle dx from hip, ankle lift)."""
-    colours={'near':(src[49][28],src[49][30],src[53][30]),'far':tuple(DARKER[c] for c in (src[49][21],src[49][22],src[53][21]))}
+    colours={'near':(src[49][28],src[49][30],src[53][30]),'far':(src[49][21],src[49][22],src[53][21])}
     g=[['.']*W for _ in range(H)]
     hy=HIP_Y+dy
     legcells={}
@@ -58,15 +58,15 @@ def frame(src,dy,near,far,lean=0,swing=0):
     def tilt(pose): return pose[2] if len(pose)>2 else 0
     def bend(pose):
         if len(pose)>3: return pose[3]
-        if pose[1]>0: return 99          # swinging: knee well forward
-        return 2 if tilt(pose) else 1
+        return min(2,pose[1])            # lifted foot: knee eases forward 1-2px; planted leg straight
     def legonly(which,pose,sep):
         base,shade,_=colours[which]; ax,ay=ankle(which,pose); t=tilt(pose)
         legcells[which]=leg(g,HIPS[which]+1,hy,(ax-1 if t else ax+1),(ay-3 if t else ay),base,shade,sep,bend(pose))
     def shoeonly(which,pose,sep):
         _,_,shoec=colours[which]; ax,ay=ankle(which,pose)
         shoe(g,ax,ay,shoec,'M',True,sep,tilt(pose),ignore=legcells[which])
-    legonly('far',far,False)
+    legonly('far',far,False)            # back leg + back shoe: always behind
+    shoeonly('far',far,False)
     # body: everything above the legs (+ the hand's claws), dropped by dy, head leaning by `lean`
     for y in range(0,48):
         for x in range(W):
@@ -85,8 +85,7 @@ def frame(src,dy,near,far,lean=0,swing=0):
         for x,y,c in arm:
             sh=swing if y>=44 else swing//2
             g[y+dy][x+sh]=c
-    legonly('near',near,True)
-    shoeonly('far',far,True)     # back shoe drawn over the front leg so its curled toe always shows
+    legonly('near',near,True)           # front leg + front shoe: always in front
     shoeonly('near',near,True)
     return g
 
@@ -103,17 +102,19 @@ def cycle(foot,dys,leans,swings):
     n=len(foot); out=[]
     for i in range(n):
         pn,ln,tn=foot[i]; pf,lf,tf=foot[(i+n//2)%n]
-        out.append((dys[i],(pn-4,ln,tn),(pf+3,lf,tf),leans[i],swings[i]))
+        out.append((dys[i],(pn-1,ln,tn),(pf+1,lf,tf),leans[i],swings[i]))
     return out
 # near foot over one cycle: planted and sliding back (front -> back), heel-up push-off, then swing forward lifted
-WALK=[(9,0,0),(5,0,0),(1,0,0),(-3,0,0),(-7,0,3),(-5,4,0),(1,6,0),(6,3,0)]
-RUN=[(10,0,0),(2,0,0),(-8,1,3),(-6,6,0),(2,7,0),(8,3,0)]
+# near foot over the cycle (p = ankle x from body centre, lift): the far foot runs half a cycle behind.
+#   contact (legs apart) -> down -> passing (lifted foot next to the planted one) -> up -> mirrored
+WALK=[(8,0,0),(5,0,0),(1,0,0),(-3,0,0),(-8,0,0),(-5,1,0),(0,3,0),(4,2,0)]
+RUN=[(9,0,0),(2,0,0),(-6,2,0),(-2,5,0),(4,4,0),(9,2,0)]
 ANIMS={
  # name: (fps, [(body dy, near ankle (dx,lift[,tilt[,knee bend]]), far ankle (...), head lean, arm swing)])
- 'walk':(10,cycle(WALK,[1,0,0,0,1,0,0,0],[0]*8,[-2,-1,0,1,2,1,0,-1])),
+ 'walk':(10,cycle(WALK,[1,1,0,0,1,1,0,0],[0]*8,[-2,-1,0,1,2,1,0,-1])),
  'run':(12,cycle(RUN,[0,1,0,0,1,0],[1]*6,[-3,-1,2,3,1,-2])),
- 'jump':(10,[(3,(3,0,0,4),(-4,0,0,4),0,-2),(0,(2,0,0,0),(-3,0,3),0,2),(0,(4,5),(-3,7),0,3),
-             (0,(3,7),(-2,8),0,3),(0,(3,2),(-3,3),0,1),(3,(4,0,0,4),(-5,0,0,4),0,-1)]),
+ 'jump':(10,[(3,(3,0,0,3),(-4,0,0,3),0,-2),(0,(2,0,0,0),(-3,1,0,0),0,2),(0,(3,5,0,2),(-3,6,0,2),0,3),
+             (0,(3,6,0,2),(-2,7,0,2),0,3),(0,(3,2,0,1),(-3,3,0,1),0,1),(3,(4,0,0,3),(-5,0,0,3),0,-1)]),
 }
 os.makedirs('anim',exist_ok=True)
 for name,(fps,frames) in ANIMS.items():
