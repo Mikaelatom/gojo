@@ -104,11 +104,103 @@ px(16,52,'M'); px(17,52,'M'); px(15,53,'D'); px(14,52,'D'); px(14,51,'D'); px(13
 for x in range(27,36): px(x,52,'L'); px(x,53,'L')
 for x in range(27,34): px(x,54,'L')
 px(34,53,'M'); px(35,53,'M'); px(36,52,'L'); px(36,51,'L'); px(36,50,'E'); px(37,50,'e')
-# --- auto outline
-out=[r[:] for r in g]
-for y in range(H):
-    for x in range(W):
-        if g[y][x]=='.' and any(0<=x+dx<W and 0<=y+dy<H and g[y+dy][x+dx]!='.' for dx,dy in((1,0),(-1,0),(0,1),(0,-1))):
-            out[y][x]='K'
-spec='palette:\n'+''.join(f'  {k} = {v or "transparent"}\n' for k,v in PAL.items())+'frame: idle_0\n'+''.join('  '+''.join(r)+'\n' for r in out)
+front=[r[:] for r in g]
+
+# ================= BACK (mirror of front, face -> back of head, tail root visible)
+g=[r[::-1] for r in front]
+mx=lambda pts:[(W-1-x,y) for x,y in pts]
+poly(mx([(13,20),(39,20),(39,26),(36,31),(30,34),(21,34),(16,31),(13,26)]),'D')       # back of head
+region(10,20,36,33,lambda x,y,c:('M' if (x+y)%4==0 and x<26 else c) if c=='D' else c)  # hatching, lit side
+for y in range(20,34):
+    row=[x for x in range(W) if g[y][x]=='D' or g[y][x]=='M']
+    if row and y<32: px(row[0],y,'M')
+for y in range(37,46):
+    for x in (24,):
+        g[y][x]='L' if g[y][x-1]=='L' else 'D'                                          # no buttons on the back
+for y in range(37,46): px(24,y,'D' if y%2 else 'L')                                    # back seam
+root=[(25,45),(17,45),(14,43)]
+line(root,'K',4); line(root,'D',2)
+back=[r[:] for r in g]
+
+# ================= SIDE (facing right)
+g=[['.']*W for _ in range(H)]
+# tail from the back of the hips, curling up behind
+line([(19,44),(11,45),(7,41),(7,36)],'D',2)
+poly([(4,35),(7,29),(10,35),(7,36)],'D'); px(6,33,'M'); px(7,31,'M'); px(6,34,'M')
+# horn (far side, behind the hat), curving back and up
+poly([(12,1),(10,6),(10,11),(12,15),(16,18),(20,18),(15,13),(14,9),(13,5)],pat=lambda x,y:'M' if (x+y)%3==0 else 'L')
+for x,y in [(14,7),(14,10),(15,12),(17,15),(18,16),(19,17)]: px(x,y,'D')
+# hat seen from the side: back point flops back, middle tall, front point leans forward
+spikes=[([(15,17),(13,7),(22,17)],'D'),([(20,17),(25,2),(30,17)],'W'),([(28,17),(36,6),(38,17)],'D')]
+for pts,c in spikes:
+    poly(pts,c)
+    cells=mask(lambda d:d.polygon(pts,fill=1)); tip=pts[1]
+    for y in set(y for _,y in cells):
+        row=sorted(x for x,yy in cells if yy==y)
+        if y>tip[1]+1 and len(row)>2:
+            px(row[0],y,'M' if c=='D' else 'W')
+            if c=='W': px(row[-1],y,'L')
+            if c=='D' and len(row)>4: px(row[-1],y,'R')
+for pts,c in spikes:
+    tx,ty=pts[1]
+    for x,y in [(tx-1,ty-1),(tx,ty-1),(tx-1,ty),(tx,ty)]: px(x,y,'E')
+    px(tx,ty,'e')
+for x in range(14,39):
+    px(x,17,'K'); px(x,18,'L'); px(x,19,'M')
+for x in range(17,38,5): px(x,18,'W'); px(x,19,'L')
+# head: hood at the back, mask at the front (eye panel over shaded panel)
+poly([(15,20),(37,20),(38,26),(36,31),(31,34),(20,34),(16,31),(15,26)],'D')
+region(15,20,28,34,lambda x,y,c:'M' if c=='D' and (x+y)%4==0 else c)
+for y in range(20,32): 
+    if g[y][15]!='.': g[y][15]='M'
+for y in range(20,35):
+    for x in range(30,39):
+        if g[y][x]!='.': g[y][x]='W' if y<26 else ('D' if (x*7+y*3)%6==0 else 'M')
+for y in range(20,35):
+    if g[y][29]!='.': g[y][29]='K'                                   # edge of the mask
+for x in range(29,39):
+    if g[26][x]!='.': g[26][x]='K'                                   # divider
+for x,y in [(31,25),(32,24),(33,23),(34,22),(35,23),(36,24),(37,25)]: px(x,y,'K')   # eye seen from the side
+for x,y,c in [(34,23,'E'),(33,24,'E'),(34,24,'K'),(35,24,'e'),(33,25,'e'),(34,25,'e'),(35,25,'L'),(32,25,'L'),(36,25,'L')]: px(x,y,c)
+# ruff
+for x in range(17,36):
+    px(x,34,'L' if x%3==0 else 'W'); px(x,35,'W' if x%3!=2 else 'L')
+    if x%3==1: px(x,36,'W')
+# torso (his left side = light half), lit back edge, red buttons on the front edge
+poly([(19,37),(31,37),(31,45),(19,45)],'L')
+region(19,37,19,45,lambda x,y,c:'W'); region(30,37,31,45,lambda x,y,c:'M')
+for y in (39,42): px(31,y,'E'); px(31,y+1,'e')
+for x in range(19,32): px(x,46,'R')
+# near arm hanging over the torso, outlined so it separates
+arm=[(25,37),(25,45)]
+line([(23,37),(27,37),(27,46),(23,46),(23,37)],'K',1)
+for y in range(38,46):
+    for x in (24,25,26): px(x,y,'D' if x>24 else 'M')
+for x in (24,26): px(x,47,'W')
+px(25,47,'D')
+# legs: far leg (dark) behind, near leg (light) in front
+for y in range(47,52):
+    for x in range(20,23): px(x,y,'R' if x==22 else 'D')
+    for x in range(27,31): px(x,y,'L' if x<30 else 'M')
+# shoes pointing right: far (dark) behind, near (light) in front with a curled toe + bell
+for x in range(17,26): px(x,52,'D'); px(x,53,'D')
+for x in range(18,26): px(x,54,'D')
+px(17,52,'M'); px(18,52,'M')
+for y in (52,53,54): px(26,y,'K')
+for x in range(27,36): px(x,52,'L'); px(x,53,'L')
+for x in range(27,35): px(x,54,'L')
+px(27,52,'W'); px(28,52,'W'); px(34,53,'M'); px(35,53,'M')
+px(36,52,'L'); px(37,51,'L'); px(37,50,'L'); px(37,49,'E'); px(38,49,'e')
+side=[r[:] for r in g]
+
+def outline(g):
+    out=[r[:] for r in g]
+    for y in range(H):
+        for x in range(W):
+            if g[y][x]=='.' and any(0<=x+dx<W and 0<=y+dy<H and g[y+dy][x+dx]!='.' for dx,dy in((1,0),(-1,0),(0,1),(0,-1))):
+                out[y][x]='K'
+    return out
+views=[('front',front),('right',side),('back',back),('left',[r[::-1] for r in side])]
+spec='palette:\n'+''.join(f'  {k} = {v or "transparent"}\n' for k,v in PAL.items())
+for n,v in views: spec+=f'frame: {n}\n'+''.join('  '+''.join(r)+'\n' for r in outline(v))
 open('cerva.txt','w').write(spec)

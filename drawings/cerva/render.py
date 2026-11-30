@@ -33,7 +33,7 @@ def prev(big):
     for i in range(w+1):d.line([(i*s,0),(i*s,h*s)],fill=(0,0,0,40))
     for i in range(h+1):d.line([(0,i*s),(w*s,i*s)],fill=(0,0,0,40))
     return pv
-sel=[0,2,7] if len(bigs)>2 else [0]
+sel=list(range(len(bigs)))
 pv=Image.new('RGBA',(w*s*len(sel),h*s))
 for i,k in enumerate(sel): pv.paste(prev(bigs[k]),(i*w*s,0))
 pv.save(n+'_preview.png')
