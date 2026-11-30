@@ -193,7 +193,7 @@ px(27,52,'W'); px(28,52,'W'); px(34,53,'M'); px(35,53,'M')
 px(36,52,'L'); px(37,51,'L'); px(37,50,'L'); px(37,49,'E'); px(38,49,'e')
 side=[r[:] for r in g]
 
-# his right side (seen when facing left): no eye here - hatched top panel and the grin instead
+# his right side (seen when he faces right): no eye here - hatched top panel and the grin instead
 for y in range(20,35):
     for x in range(30,39):
         if g[y][x]=='.' or y==26: continue
@@ -206,7 +206,7 @@ for x in range(34,38):
 for y in range(37,55):                       # his right side wears the opposite harlequin colours
     for x in range(17,39):
         c=g[y][x]; g[y][x]={'L':'D','D':'L','W':'M'}.get(c,c)
-side_r=[r[::-1] for r in g]
+side_r=[r[:] for r in g]
 
 def outline(g):
     out=[r[:] for r in g]
@@ -215,7 +215,7 @@ def outline(g):
             if g[y][x]=='.' and any(0<=x+dx<W and 0<=y+dy<H and g[y+dy][x+dx]!='.' for dx,dy in((1,0),(-1,0),(0,1),(0,-1))):
                 out[y][x]='K'
     return out
-views=[('front',front),('right',side),('back',back),('left',side_r)]
+views=[("front",front),("right",side_r),("back",back),("left",[r[::-1] for r in side])]
 spec='palette:\n'+''.join(f'  {k} = {v or "transparent"}\n' for k,v in PAL.items())
 for n,v in views: spec+=f'frame: {n}\n'+''.join('  '+''.join(r)+'\n' for r in outline(v))
 open('cerva.txt','w').write(spec)
