@@ -28,6 +28,7 @@ def leg(g,hx,hy,ax,ay,base,shade,sep):
     paint(g,c,lambda x,y: shade if x>=max(cx for cx,cy in c if cy==y) else base,sep,top=hy)
 
 def shoe(g,ax,ay,base,shade,bell,sep):
+    # front shoe: original shape
     c=set()
     for x in range(ax-2,ax+7): c.add((x,ay+1)); c.add((x,ay+2))
     for x in range(ax-1,ax+6): c.add((x,ay+3))
@@ -48,7 +49,7 @@ def frame(src,dy,near,far,lean=0,swing=0):
         leg(g,HIPS[which]+1,hy,ax+1,ay,base,shade,sep)
     def shoeonly(which,pose,sep):
         _,_,shoec=colours[which]; ax,ay=ankle(which,pose)
-        shoe(g,ax,ay,shoec,'M',True,sep)
+        shoe(g,ax,ay,shoec,'M',True,sep)     # back shoe is the same shoe as the front one
     legonly('far',far,False)
     # body: everything above the legs (+ the hand's claws), dropped by dy, head leaning by `lean`
     for y in range(0,48):
@@ -84,9 +85,9 @@ def outline(g):
 ANIMS={
  # name: (fps, [(body dy, near ankle (dx,lift), far ankle (dx,lift), head lean, arm swing)])
  # feet are spaced so the back shoe's curled toe + bell always peek out from behind the front shoe
- 'walk':(8,[(1,(4,0),(-5,0),0,-2),(0,(1,0),(-5,2),0,0),(1,(-4,0),(4,0),0,2),(0,(2,2),(-5,0),0,0)]),
- 'run':(12,[(0,(5,0),(-6,2),1,-3),(1,(1,0),(-6,4),1,-1),(0,(-5,1),(5,2),1,2),
-            (0,(-6,2),(5,0),1,3),(1,(2,4),(-5,0),1,1),(0,(5,2),(-6,1),1,-2)]),
+ 'walk':(8,[(1,(4,0),(-5,0),0,-2),(0,(1,0),(-5,2),0,0),(1,(-12,0),(11,0),0,2),(0,(2,2),(-5,0),0,0)]),
+ 'run':(12,[(0,(5,0),(-6,2),1,-3),(1,(1,0),(-6,4),1,-1),(0,(-10,1),(10,2),1,2),
+            (0,(-13,2),(12,0),1,3),(1,(2,4),(-5,0),1,1),(0,(5,2),(-6,1),1,-2)]),
  'jump':(10,[(2,(3,0),(-5,0),0,-2),(0,(3,0),(-5,0),0,2),(0,(4,3),(-5,5),0,3),
              (0,(3,5),(-5,6),0,3),(0,(4,1),(-5,2),0,1),(2,(4,0),(-6,0),0,-1)]),
 }
