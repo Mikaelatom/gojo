@@ -4,8 +4,9 @@
 import os, subprocess
 from PIL import Image, ImageDraw
 import build
-W,H,PAL=build.W,build.H,build.PAL
-HIPS={'far':21,'near':28}; HIP_Y=47; GROUND_ANKLE=51
+W,PAL=build.W,build.PAL; H=build.H+build.LEG_EXTRA   # 50x64, long legs
+HIPS={'far':21,'near':28}; HIP_Y=47; GROUND_ANKLE=59
+DARKER={'W':'L','L':'M','M':'D','D':'R','R':'R'}   # back leg is shaded darker so it sits behind
 
 def cells_line(pts,w):
     im=Image.new('L',(W,H),0); ImageDraw.Draw(im).line(pts,fill=1,width=w)
@@ -23,9 +24,10 @@ def paint(g,cells,colour,sep=True,top=0,ignore=frozenset()):
     for x,y in cells:
         if 0<=x<W and 0<=y<H: g[y][x]=colour(x,y) if callable(colour) else colour
 
-def leg(g,hx,hy,ax,ay,base,shade,sep,knee=False):
-    # knee bends forward (the facing direction), like a real leg
-    pts=[(hx,hy),(max(hx,ax)+2,(hy+ay)//2),(ax,ay)] if knee else [(hx,hy),(ax,ay)]
+def leg(g,hx,hy,ax,ay,base,shade,sep,bend=1):
+    # thigh + shin with the knee pushed `bend` px forward (the facing direction)
+    kx=(hx+ax)//2+bend if bend<99 else max(hx,ax)+3
+    pts=[(hx,hy),(kx,(hy+ay)//2),(ax,ay)]
     c=cells_line(pts,3)
     paint(g,c,lambda x,y: shade if x>=max(cx for cx,cy in c if cy==y) else base,sep,top=hy)
     return c
@@ -45,18 +47,22 @@ def shoe(g,ax,ay,base,shade,bell,sep,tilt=0,ignore=frozenset()):
     paint(g,c,lambda x,y: shade if (y==ay+2 and x>=ax+4) else base,sep,ignore=ignore)
     if bell: g[ay-2][ax+8]='E'; g[ay-2][ax+9]='e'
 
-def frame(src,dy,near,far,lean=0,swing=0,walking=True):
+def frame(src,dy,near,far,lean=0,swing=0):
     """src: side grid facing right. dy: body drop. near/far: (ankle dx from hip, ankle lift)."""
-    colours={'near':(src[49][28],src[49][30],src[53][30]),'far':(src[49][21],src[49][22],src[53][21])}
+    colours={'near':(src[49][28],src[49][30],src[53][30]),'far':tuple(DARKER[c] for c in (src[49][21],src[49][22],src[53][21]))}
     g=[['.']*W for _ in range(H)]
     hy=HIP_Y+dy
     legcells={}
     def ankle(which,pose):
         return HIPS[which]+pose[0],GROUND_ANKLE-pose[1]
     def tilt(pose): return pose[2] if len(pose)>2 else 0
+    def bend(pose):
+        if len(pose)>3: return pose[3]
+        if pose[1]>0: return 99          # swinging: knee well forward
+        return 2 if tilt(pose) else 1
     def legonly(which,pose,sep):
         base,shade,_=colours[which]; ax,ay=ankle(which,pose); t=tilt(pose)
-        legcells[which]=leg(g,HIPS[which]+1,hy,(ax-1 if t else ax+1),(ay-3 if t else ay),base,shade,sep,knee=walking and (pose[1]>0 or t>0))
+        legcells[which]=leg(g,HIPS[which]+1,hy,(ax-1 if t else ax+1),(ay-3 if t else ay),base,shade,sep,bend(pose))
     def shoeonly(which,pose,sep):
         _,_,shoec=colours[which]; ax,ay=ankle(which,pose)
         shoe(g,ax,ay,shoec,'M',True,sep,tilt(pose),ignore=legcells[which])
@@ -100,21 +106,21 @@ def cycle(foot,dys,leans,swings):
         out.append((dys[i],(pn-4,ln,tn),(pf+3,lf,tf),leans[i],swings[i]))
     return out
 # near foot over one cycle: planted and sliding back (front -> back), heel-up push-off, then swing forward lifted
-WALK=[(8,0,0),(4,0,0),(0,0,0),(-4,0,0),(-8,0,2),(-4,2,0),(1,3,0),(6,1,0)]
-RUN=[(9,0,0),(1,0,0),(-8,1,2),(-4,4,0),(3,4,0),(8,2,0)]
+WALK=[(9,0,0),(5,0,0),(1,0,0),(-3,0,0),(-7,0,3),(-5,4,0),(1,6,0),(6,3,0)]
+RUN=[(10,0,0),(2,0,0),(-8,1,3),(-6,6,0),(2,7,0),(8,3,0)]
 ANIMS={
- # name: (fps, [(body dy, near ankle (dx,lift[,tilt]), far ankle (dx,lift[,tilt]), head lean, arm swing)])
+ # name: (fps, [(body dy, near ankle (dx,lift[,tilt[,knee bend]]), far ankle (...), head lean, arm swing)])
  'walk':(10,cycle(WALK,[1,0,0,0,1,0,0,0],[0]*8,[-2,-1,0,1,2,1,0,-1])),
  'run':(12,cycle(RUN,[0,1,0,0,1,0],[1]*6,[-3,-1,2,3,1,-2])),
- 'jump':(10,[(2,(3,0),(-5,0),0,-2),(0,(3,0),(-5,0),0,2),(0,(4,3),(-5,5),0,3),
-             (0,(3,5),(-5,6),0,3),(0,(4,1),(-5,2),0,1),(2,(4,0),(-6,0),0,-1)]),
+ 'jump':(10,[(3,(3,0,0,4),(-4,0,0,4),0,-2),(0,(2,0,0,0),(-3,0,3),0,2),(0,(4,5),(-3,7),0,3),
+             (0,(3,7),(-2,8),0,3),(0,(3,2),(-3,3),0,1),(3,(4,0,0,4),(-5,0,0,4),0,-1)]),
 }
 os.makedirs('anim',exist_ok=True)
 for name,(fps,frames) in ANIMS.items():
     for facing,src,flip in (('right',build.side_r,False),('left',build.side,True)):
         spec='palette:\n'+''.join(f'  {k} = {v or "transparent"}\n' for k,v in PAL.items())
         for i,(dy,near,far,lean,swing) in enumerate(frames):
-            g=outline(frame(src,dy,near,far,lean,swing,walking=name!='jump'))
+            g=outline(frame(src,dy,near,far,lean,swing))
             if flip: g=[r[::-1] for r in g]
             spec+=f'frame: {name}_{i}\n'+''.join('  '+''.join(r)+'\n' for r in g)
         p=f'anim/cerva_{name}_{facing}.txt'; open(p,'w').write(spec)

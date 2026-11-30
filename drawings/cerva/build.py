@@ -1,4 +1,4 @@
-# Cerva full-body sprite (50x56). Builds cerva.txt; render with: python3 render.py cerva.txt 10
+# Cerva full-body sprite (50x64; drawn on a 50x56 grid, legs stretched at output). Builds cerva.txt; render with: python3 render.py cerva.txt 10
 from PIL import Image, ImageDraw
 W,H=50,56
 PAL={'.':None,'K':'#1a1c2c','D':'#4a5470','M':'#566c86','L':'#94b0c2','W':'#f4f4f4','R':'#29243a','E':'#e43b44','e':'#a22633'}
@@ -208,8 +208,10 @@ for y in range(37,55):                       # his right side wears the opposite
         c=g[y][x]; g[y][x]={'L':'D','D':'L','W':'M'}.get(c,c)
 side_r=[r[:] for r in g]
 
+LEG_EXTRA=8   # legs stretched by repeating a mid-leg row: final sprite is 50x64
+def stretch(g): return [r[:] for r in g[:49]]+[g[48][:] for _ in range(LEG_EXTRA)]+[r[:] for r in g[49:]]
 def outline(g):
-    out=[r[:] for r in g]
+    H=len(g); out=[r[:] for r in g]
     for y in range(H):
         for x in range(W):
             if g[y][x]=='.' and any(0<=x+dx<W and 0<=y+dy<H and g[y+dy][x+dx]!='.' for dx,dy in((1,0),(-1,0),(0,1),(0,-1))):
@@ -217,5 +219,5 @@ def outline(g):
     return out
 views=[("front",front),("right",side_r),("back",back),("left",[r[::-1] for r in side])]
 spec='palette:\n'+''.join(f'  {k} = {v or "transparent"}\n' for k,v in PAL.items())
-for n,v in views: spec+=f'frame: {n}\n'+''.join('  '+''.join(r)+'\n' for r in outline(v))
+for n,v in views: spec+=f'frame: {n}\n'+''.join('  '+''.join(r)+'\n' for r in outline(stretch(v)))
 open('cerva.txt','w').write(spec)
